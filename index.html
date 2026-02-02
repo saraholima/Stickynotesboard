@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sticky Notes Board</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --note-yellow: #fff9b1;
+      --note-pink: #ffd1dc;
+      --note-blue: #cce8ff;
+      --note-green: #d8ffcc;
+      --note-purple: #e8ddff;
+      --board-bg: #c29b72;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: #7b5b3c;
+      color: #333;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      flex-shrink: 0;
+      padding: 0.75rem 1.25rem;
+      background: rgba(30, 20, 10, 0.85);
+      color: #fdf5e6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      z-index: 1000;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 0.4rem 0.9rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #f5d16b;
+      color: #3b2b15;
+      font-weight: 600;
+      box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease, box-shadow 0.1s ease,
+        background 0.1s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4);
+      background: #ffe07d;
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+    }
+
+    #board {
+      position: relative;
+      flex: 1;
+      overflow: auto;
+      padding: 1.5rem;
+      /* Corkboard style background using gradients */
+      background-color: var(--board-bg);
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.25) 0, transparent 25px),
+        radial-gradient(circle at 30% 80%, rgba(0, 0, 0, 0.18) 0, transparent 23px),
+        radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.2) 0, transparent 22px),
+        radial-gradient(circle at 90% 60%, rgba(0, 0, 0, 0.16) 0, transparent 24px);
+      background-size: auto;
+      border-top: 3px solid rgba(0, 0, 0, 0.35);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .note {
+      position: absolute;
+      width: 220px;
+      min-height: 180px;
+      padding: 0.5rem 0.6rem 0.6rem 0.6rem;
+      border-radius: 6px;
+      box-shadow: 0 8px 10px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      cursor: grab;
+      transform-origin: center center;
+      transition: box-shadow 0.1s ease, transform 0.1s ease;
+    }
+
+    .note:active {
+      cursor: grabbing;
+      transform: scale(1.02);
+      box-shadow: 0 12px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    .note-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.35rem;
+      user-select: none;
+    }
+
+    .pin {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff 0, #f44 35%, #a00 100%);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5),
+        0 3px 4px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(80, 0, 0, 0.6);
+    }
+
+    .note-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .note-delete {
+      background: none;
+      border-radius: 999px;
+      border: none;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: rgba(60, 40, 20, 0.7);
+      box-shadow: none;
+    }
+
+    .note-delete:hover {
+      background: rgba(0, 0, 0, 0.08);
+      color: rgba(60, 40, 20, 1);
+      box-shadow: none;
+      transform: none;
+    }
+
+    .color-palette {
+      display: flex;
+      gap: 0.2rem;
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .note-content {
+      flex: 1;
+      padding: 0.35rem;
+      resize: none;
+      border: none;
+      background: transparent;
+      font-size: 0.9rem;
+      line-height: 1.35;
+      outline: none;
+      color: #333;
+      font-family: inherit;
+    }
+
+    .note-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      margin-top: 0.25rem;
+      opacity: 0.65;
+    }
+
+    .note-handle-text {
+      font-style: italic;
+    }
+
+    @media (max-width: 600px) {
+      .note {
+        width: 180px;
+        min-height: 150px;
+      }
+      header h1 {
+        font-size: 1rem;
+      }
+      button {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sticky Notes Board</h1>
+    <div class="toolbar">
+      <button id="addNoteBtn">+ Add note</button>
+      <button id="clearAllBtn" title="Remove all notes from the board">
+        Clear all
+      </button>
+    </div>
+  </header>
+
+  <main id="board"></main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "stickyNotesBoard.v1";
+
+      const colors = [
+        { name: "yellow", value: getComputedStyle(document.documentElement).getPropertyValue("--note-yellow").trim() },
+        { name: "pink", value: getComputedStyle(document.documentElement).getPropertyValue("--note-pink").trim() },
+        { name: "blue", value: getComputedStyle(document.documentElement).getPropertyValue("--note-blue").trim() },
+        { name: "green", value: getComputedStyle(document.documentElement).getPropertyValue("--note-green").trim() },
+        { name: "purple", value: getComputedStyle(document.documentElement).getPropertyValue("--note-purple").trim() }
+      ];
+
+      const board = document.getElementById("board");
+      const addNoteBtn = document.getElementById("addNoteBtn");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+
+      let notes = [];
+      let dragState = null;
+      let zCounter = 1;
+
+      function loadNotes() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            notes = [];
+            return;
+          }
+          notes = JSON.parse(raw);
+        } catch (e) {
+          console.error("Error loading notes:", e);
+          notes = [];
+        }
+      }
+
+      function saveNotes() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      }
+
+      function createNoteData(partial = {}) {
+        const id = "note-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+        const color = partial.color || colors[Math.floor(Math.random() * colors.length)].value;
+        const viewBounds = board.getBoundingClientRect();
+
+        const defaultX = (viewBounds.width / 2) - 110 + (Math.random() * 40 - 20);
+        const defaultY = (viewBounds.height / 2) - 90 + (Math.random() * 40 - 20);
+
+        return {
+          id,
+          content: partial.content || "",
+          x: partial.x != null ? partial.x : Math.max(10, defaultX),
+          y: partial.y != null ? partial.y : Math.max(10, defaultY),
+          color,
+          z: ++zCounter
+        };
+      }
+
+      function renderAllNotes() {
+        board.innerHTML = "";
+        notes.forEach(note => {
+          const el = createNoteElement(note);
+          board.appendChild(el);
+        });
+      }
+
+      function createNoteElement(note) {
+        const noteEl = document.createElement("div");
+        noteEl.className = "note";
+        noteEl.dataset.id = note.id;
+        noteEl.style.left = note.x + "px";
+        noteEl.style.top = note.y + "px";
+        noteEl.style.background = note.color;
+        noteEl.style.zIndex = note.z || 1;
+
+        const headerEl = document.createElement("div");
+        headerEl.className = "note-header";
+
+        const pinEl = document.createElement("div");
+        pinEl.className = "pin";
+
+        const actionsEl = document.createElement("div");
+        actionsEl.className = "note-actions";
+
+        const paletteEl = document.createElement("div");
+        paletteEl.className = "color-palette";
+
+        colors.forEach(c => {
+          const dot = document.createElement("div");
+          dot.className = "color-dot";
+          dot.style.background = c.value;
+          dot.title = c.name;
+          dot.addEventListener("click", (e) => {
+            e.stopPropagation();
+            setNoteColor(note.id, c.value, noteEl);
+          });
+          paletteEl.appendChild(dot);
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "note-delete";
+        deleteBtn.innerText = "×";
+        deleteBtn.title = "Delete note";
+        deleteBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteNote(note.id);
+        });
+
+        actionsEl.appendChild(paletteEl);
+        actionsEl.appendChild(deleteBtn);
+
+        headerEl.appendChild(pinEl);
+        headerEl.appendChild(actionsEl);
+
+        const contentEl = document.createElement("textarea");
+        contentEl.className = "note-content";
+        contentEl.placeholder = "Write something...";
+        contentEl.value = note.content;
+        contentEl.addEventListener("input", () => {
+          updateNoteContent(note.id, contentEl.value);
+        });
+
+        const footerEl = document.createElement("div");
+        footerEl.className = "note-footer";
+
+        const handleText = document.createElement("div");
+        handleText.className = "note-handle-text";
+        handleText.textContent = "Drag from anywhere";
+
+        const smallHint = document.createElement("div");
+        smallHint.textContent = "Autosaved";
+
+        footerEl.appendChild(handleText);
+        footerEl.appendChild(smallHint);
+
+        noteEl.appendChild(headerEl);
+        noteEl.appendChild(contentEl);
+        noteEl.appendChild(footerEl);
+
+        // Dragging (mouse)
+        noteEl.addEventListener("mousedown", startDrag);
+        // Dragging (touch)
+        noteEl.addEventListener("touchstart", startDrag, { passive: false });
+
+        return noteEl;
+      }
+
+      function updateNoteContent(id, content) {
+        const note = notes.find(n => n.id === id);
+        if (!note) return;
+        note.content = content;
+        saveNotes();
+      }
+
+      function setNoteColor(id, color, noteEl) {
+        const note = notes.find(n => n.id === id);
+        if (!note) return;
+        note.color = color;
+        if (noteEl) {
+          noteEl.style.background = color;
+        }
+        saveNotes();
+      }
+
+      function deleteNote(id) {
+        notes = notes.filter(n => n.id !== id);
+        const el = board.querySelector(`.note[data-id="${id}"]`);
+        if (el) {
+          board.removeChild(el);
+        }
+        saveNotes();
+      }
+
+      function addNewNote() {
+        const noteData = createNoteData();
+        notes.push(noteData);
+        saveNotes();
+        const el = createNoteElement(noteData);
+        board.appendChild(el);
+      }
+
+      function clearAllNotes() {
+        if (!confirm("Delete all notes? This cannot be undone.")) return;
+        notes = [];
+        saveNotes();
+        board.innerHTML = "";
+      }
+
+      function startDrag(e) {
+        const noteEl = e.currentTarget;
+
+        // Ignore right-click
+        if (e.button === 2) return;
+
+        e.preventDefault();
+
+        const rect = noteEl.getBoundingClientRect();
+        const boardRect = board.getBoundingClientRect();
+
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        dragState = {
+          id: noteEl.dataset.id,
+          offsetX: clientX - rect.left,
+          offsetY: clientY - rect.top,
+          startLeft: rect.left - boardRect.left + board.scrollLeft,
+          startTop: rect.top - boardRect.top + board.scrollTop
+        };
+
+        bringToFront(noteEl);
+
+        window.addEventListener("mousemove", onDrag);
+        window.addEventListener("mouseup", endDrag);
+        window.addEventListener("touchmove", onDrag, { passive: false });
+        window.addEventListener("touchend", endDrag);
+      }
+
+      function onDrag(e) {
+        if (!dragState) return;
+
+        e.preventDefault();
+
+        const noteEl = board.querySelector(`.note[data-id="${dragState.id}"]`);
+        if (!noteEl) return;
+
+        const boardRect = board.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        const x = clientX - boardRect.left + board.scrollLeft - dragState.offsetX;
+        const y = clientY - boardRect.top + board.scrollTop - dragState.offsetY;
+
+        // Optional: small bounds so notes don't completely disappear
+        const maxX = board.scrollWidth - noteEl.offsetWidth - 10;
+        const maxY = board.scrollHeight - noteEl.offsetHeight - 10;
+
+        const clampedX = Math.max(0, Math.min(x, maxX));
+        const clampedY = Math.max(0, Math.min(y, maxY));
+
+        noteEl.style.left = clampedX + "px";
+        noteEl.style.top = clampedY + "px";
+      }
+
+      function endDrag() {
+        if (!dragState) return;
+
+        const noteEl = board.querySelector(`.note[data-id="${dragState.id}"]`);
+        if (noteEl) {
+          const x = parseFloat(noteEl.style.left) || 0;
+          const y = parseFloat(noteEl.style.top) || 0;
+
+          const note = notes.find(n => n.id === dragState.id);
+          if (note) {
+            note.x = x;
+            note.y = y;
+            saveNotes();
+          }
+        }
+
+        dragState = null;
+        window.removeEventListener("mousemove", onDrag);
+        window.removeEventListener("mouseup", endDrag);
+        window.removeEventListener("touchmove", onDrag);
+        window.removeEventListener("touchend", endDrag);
+      }
+
+      function bringToFront(noteEl) {
+        noteEl.style.zIndex = ++zCounter;
+        const note = notes.find(n => n.id === noteEl.dataset.id);
+        if (note) {
+          note.z = zCounter;
+          saveNotes();
+        }
+      }
+
+      // Event wiring
+      addNoteBtn.addEventListener("click", addNewNote);
+      clearAllBtn.addEventListener("click", clearAllNotes);
+
+      // Init
+      loadNotes();
+      renderAllNotes();
+      if (notes.length === 0) {
+        // Start with one note so it's clear how it works
+        addNewNote();
+      }
+    })();
+  </script>
+</body>
+</html>
+
